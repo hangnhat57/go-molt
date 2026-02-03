@@ -17,6 +17,8 @@ import (
 	"github.com/hangnhat57/goclaw/internal/config"
 	"github.com/hangnhat57/goclaw/internal/cron"
 	"github.com/hangnhat57/goclaw/internal/gateway"
+	"github.com/hangnhat57/goclaw/internal/memory"
+	"github.com/hangnhat57/goclaw/internal/prompt"
 	"github.com/hangnhat57/goclaw/internal/skills"
 	"github.com/hangnhat57/goclaw/internal/tools"
 )
@@ -160,6 +162,32 @@ func runGateway(cmd *cobra.Command, args []string) error {
 	}
 	skills.RegisterTools(toolRegistry, skillManager)
 
+	// Initialize memory system
+	var embedder memory.Embedder
+	if cfg.Agents.Defaults.OpenAIKey != "" {
+		embedder = memory.NewOpenAIEmbedder(cfg.Agents.Defaults.OpenAIKey)
+	} else {
+		embedder = memory.NewSimpleEmbedder() // Fallback to local embeddings
+	}
+	
+	memorySystem := memory.NewMemory(workspaceDir, embedder, logger)
+	// Index will be done after ctx is created
+	memory.RegisterTools(toolRegistry, memorySystem)
+
+	// Build dynamic system prompt
+	promptBuilder := prompt.NewBuilder(workspaceDir, skillManager, &prompt.PromptConfig{
+		AgentName:      cfg.Agents.Default,
+		Model:          cfg.Agents.Defaults.Model,
+		Channel:        "telegram", // TODO: detect from active channel
+		Timezone:       "Asia/Bangkok",
+		EnableMemory:   true,
+		EnableSkills:   true,
+		WorkspaceFiles: prompt.DefaultWorkspaceFiles(),
+	})
+	
+	systemPrompt := promptBuilder.Build()
+	logger.Debug("Generated system prompt", "length", len(systemPrompt))
+
 	// Initialize browser controller
 	browserCtrl, err := browser.NewController(browser.Options{
 		Headless: headless,
@@ -208,6 +236,11 @@ func runGateway(cmd *cobra.Command, args []string) error {
 
 	if err := scheduler.Start(ctx); err != nil {
 		logger.Warn("Failed to start scheduler", "error", err)
+	}
+
+	// Index memory after ctx is available
+	if err := memorySystem.IndexWorkspace(ctx); err != nil {
+		logger.Warn("Failed to index memory", "error", err)
 	}
 
 	// Start server

@@ -42,11 +42,15 @@ type AgentsConfig struct {
 }
 
 type AgentDefaults struct {
-	Model        string        `json:"model,omitempty"`
-	Fallback     string        `json:"fallback,omitempty"`
-	Thinking     string        `json:"thinking,omitempty"`
-	Tools        ToolsConfig   `json:"tools,omitempty"`
-	MemorySearch *MemorySearch `json:"memorySearch,omitempty"`
+	Model           string        `json:"model,omitempty"`
+	Fallback        string        `json:"fallback,omitempty"`
+	Thinking        string        `json:"thinking,omitempty"`
+	Tools           ToolsConfig   `json:"tools,omitempty"`
+	MemorySearch    *MemorySearch `json:"memorySearch,omitempty"`
+	// API Keys for providers
+	AnthropicKey    string        `json:"anthropicKey,omitempty"`
+	OpenAIKey       string        `json:"openaiKey,omitempty"`
+	GitHubCopilotToken string     `json:"githubCopilotToken,omitempty"`
 }
 
 type AgentDef struct {
