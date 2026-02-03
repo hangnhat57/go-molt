@@ -8,12 +8,16 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 
 	"github.com/spf13/cobra"
+	"github.com/hangnhat57/goclaw/internal/browser"
 	"github.com/hangnhat57/goclaw/internal/channels"
 	"github.com/hangnhat57/goclaw/internal/config"
+	"github.com/hangnhat57/goclaw/internal/cron"
 	"github.com/hangnhat57/goclaw/internal/gateway"
+	"github.com/hangnhat57/goclaw/internal/tools"
 )
 
 var version = "0.1.0"
@@ -38,6 +42,7 @@ Inspired by OpenClaw (https://github.com/openclaw/openclaw)`,
 	gatewayCmd.Flags().IntP("port", "p", 18789, "Port to listen on")
 	gatewayCmd.Flags().StringP("config", "c", "", "Path to config file")
 	gatewayCmd.Flags().String("bind", "loopback", "Bind mode: loopback, lan")
+	gatewayCmd.Flags().Bool("headless", true, "Run browser in headless mode")
 	rootCmd.AddCommand(gatewayCmd)
 
 	// Status command
@@ -87,6 +92,7 @@ func runGateway(cmd *cobra.Command, args []string) error {
 	port, _ := cmd.Flags().GetInt("port")
 	configPath, _ := cmd.Flags().GetString("config")
 	bind, _ := cmd.Flags().GetString("bind")
+	headless, _ := cmd.Flags().GetBool("headless")
 
 	// Setup logging
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
@@ -121,6 +127,33 @@ func runGateway(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	// Initialize tool registry
+	home, _ := os.UserHomeDir()
+	workspaceDir := filepath.Join(home, ".goclaw", "workspace")
+	os.MkdirAll(workspaceDir, 0755)
+
+	toolRegistry := tools.NewRegistry()
+	toolRegistry.RegisterDefaults(workspaceDir)
+
+	// Initialize browser controller
+	browserCtrl, err := browser.NewController(browser.Options{
+		Headless: headless,
+	})
+	if err != nil {
+		logger.Warn("Failed to create browser controller", "error", err)
+	} else {
+		browser.RegisterTools(toolRegistry, browserCtrl)
+	}
+
+	// Initialize cron scheduler
+	cronStorePath := filepath.Join(home, ".goclaw", "cron-jobs.json")
+	scheduler := cron.NewScheduler(cronStorePath, func(ctx context.Context, job *cron.Job) error {
+		logger.Info("Cron job executing", "id", job.ID, "name", job.Name, "payload", job.Payload.Kind)
+		// TODO: Connect to agent runner
+		return nil
+	})
+	cron.RegisterTools(toolRegistry, scheduler)
+
 	// Handle shutdown
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -132,11 +165,32 @@ func runGateway(cmd *cobra.Command, args []string) error {
 		<-sigCh
 		logger.Info("Shutting down...")
 		cancel()
+
+		// Stop components
+		if browserCtrl != nil {
+			browserCtrl.Stop()
+		}
+		scheduler.Stop()
 		server.Stop(context.Background())
 	}()
 
+	// Start components
+	if browserCtrl != nil {
+		if err := browserCtrl.Start(ctx); err != nil {
+			logger.Warn("Failed to start browser", "error", err)
+		}
+	}
+
+	if err := scheduler.Start(ctx); err != nil {
+		logger.Warn("Failed to start scheduler", "error", err)
+	}
+
 	// Start server
-	logger.Info("Starting GoClaw gateway", "version", version, "port", cfg.Gateway.Port)
+	logger.Info("Starting GoClaw gateway",
+		"version", version,
+		"port", cfg.Gateway.Port,
+		"tools", len(toolRegistry.List()),
+	)
 
 	if err := server.Start(); err != nil {
 		if ctx.Err() != nil {
