@@ -1,0 +1,256 @@
+// GoClaw - Personal AI Gateway written in Go
+// Inspired by OpenClaw (https://github.com/openclaw/openclaw)
+package main
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/spf13/cobra"
+	"github.com/hangnhat57/goclaw/internal/channels"
+	"github.com/hangnhat57/goclaw/internal/config"
+	"github.com/hangnhat57/goclaw/internal/gateway"
+)
+
+var version = "0.1.0"
+
+func main() {
+	rootCmd := &cobra.Command{
+		Use:   "goclaw",
+		Short: "GoClaw - Personal AI Gateway",
+		Long: `GoClaw is a personal AI gateway that bridges messaging platforms 
+(Telegram, Discord, WhatsApp) with AI agents (Claude, GPT, etc.)
+
+Inspired by OpenClaw (https://github.com/openclaw/openclaw)`,
+		Version: version,
+	}
+
+	// Gateway command
+	gatewayCmd := &cobra.Command{
+		Use:   "gateway",
+		Short: "Start the gateway server",
+		RunE:  runGateway,
+	}
+	gatewayCmd.Flags().IntP("port", "p", 18789, "Port to listen on")
+	gatewayCmd.Flags().StringP("config", "c", "", "Path to config file")
+	gatewayCmd.Flags().String("bind", "loopback", "Bind mode: loopback, lan")
+	rootCmd.AddCommand(gatewayCmd)
+
+	// Status command
+	statusCmd := &cobra.Command{
+		Use:   "status",
+		Short: "Show gateway status",
+		RunE:  runStatus,
+	}
+	rootCmd.AddCommand(statusCmd)
+
+	// Config command
+	configCmd := &cobra.Command{
+		Use:   "config",
+		Short: "Manage configuration",
+	}
+
+	configShowCmd := &cobra.Command{
+		Use:   "show",
+		Short: "Show current configuration",
+		RunE:  runConfigShow,
+	}
+	configCmd.AddCommand(configShowCmd)
+
+	configInitCmd := &cobra.Command{
+		Use:   "init",
+		Short: "Initialize a new configuration file",
+		RunE:  runConfigInit,
+	}
+	configCmd.AddCommand(configInitCmd)
+
+	rootCmd.AddCommand(configCmd)
+
+	// Doctor command
+	doctorCmd := &cobra.Command{
+		Use:   "doctor",
+		Short: "Check system health and configuration",
+		RunE:  runDoctor,
+	}
+	rootCmd.AddCommand(doctorCmd)
+
+	if err := rootCmd.Execute(); err != nil {
+		os.Exit(1)
+	}
+}
+
+func runGateway(cmd *cobra.Command, args []string) error {
+	port, _ := cmd.Flags().GetInt("port")
+	configPath, _ := cmd.Flags().GetString("config")
+	bind, _ := cmd.Flags().GetString("bind")
+
+	// Setup logging
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelInfo,
+	}))
+	slog.SetDefault(logger)
+
+	// Load configuration
+	cfg, err := config.Load(configPath)
+	if err != nil {
+		return fmt.Errorf("failed to load config: %w", err)
+	}
+
+	// Apply command line overrides
+	if port != 18789 {
+		cfg.Gateway.Port = port
+	}
+	if bind != "" {
+		cfg.Gateway.Bind = bind
+	}
+
+	// Create gateway server
+	server := gateway.NewServer(cfg, logger)
+
+	// Register channels
+	if cfg.Telegram.Enabled && cfg.Telegram.BotToken != "" {
+		telegramCh, err := channels.NewTelegramChannel(&cfg.Telegram)
+		if err != nil {
+			logger.Error("Failed to create Telegram channel", "error", err)
+		} else {
+			server.Channels().Register(telegramCh)
+		}
+	}
+
+	// Handle shutdown
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+
+	go func() {
+		<-sigCh
+		logger.Info("Shutting down...")
+		cancel()
+		server.Stop(context.Background())
+	}()
+
+	// Start server
+	logger.Info("Starting GoClaw gateway", "version", version, "port", cfg.Gateway.Port)
+
+	if err := server.Start(); err != nil {
+		if ctx.Err() != nil {
+			return nil // Normal shutdown
+		}
+		return fmt.Errorf("gateway error: %w", err)
+	}
+
+	return nil
+}
+
+func runStatus(cmd *cobra.Command, args []string) error {
+	// TODO: Connect to gateway and fetch status
+	fmt.Println("Gateway status: checking...")
+	fmt.Printf("  Endpoint: ws://127.0.0.1:18789\n")
+	fmt.Printf("  Version: %s\n", version)
+	return nil
+}
+
+func runConfigShow(cmd *cobra.Command, args []string) error {
+	cfg, err := config.Load("")
+	if err != nil {
+		return fmt.Errorf("failed to load config: %w", err)
+	}
+
+	fmt.Printf("Configuration file: %s\n\n", config.DefaultConfigPath())
+	fmt.Printf("Gateway:\n")
+	fmt.Printf("  Port: %d\n", cfg.Gateway.Port)
+	fmt.Printf("  Bind: %s\n", cfg.Gateway.Bind)
+	fmt.Printf("\n")
+
+	if cfg.Telegram.Enabled {
+		fmt.Printf("Telegram: enabled\n")
+	} else {
+		fmt.Printf("Telegram: disabled\n")
+	}
+
+	if cfg.Discord.Enabled {
+		fmt.Printf("Discord: enabled\n")
+	} else {
+		fmt.Printf("Discord: disabled\n")
+	}
+
+	return nil
+}
+
+func runConfigInit(cmd *cobra.Command, args []string) error {
+	path := config.DefaultConfigPath()
+
+	// Check if config already exists
+	if _, err := os.Stat(path); err == nil {
+		return fmt.Errorf("config file already exists at %s", path)
+	}
+
+	cfg := &config.Config{
+		Gateway: config.GatewayConfig{
+			Port: 18789,
+			Bind: "loopback",
+			ControlUI: config.ControlUIConf{
+				Enabled: true,
+			},
+		},
+		Agents: config.AgentsConfig{
+			Default: "main",
+			Defaults: config.AgentDefaults{
+				Model: "anthropic/claude-sonnet-4-20250514",
+			},
+		},
+	}
+
+	if err := cfg.Save(path); err != nil {
+		return fmt.Errorf("failed to save config: %w", err)
+	}
+
+	fmt.Printf("Created config file at %s\n", path)
+	return nil
+}
+
+func runDoctor(cmd *cobra.Command, args []string) error {
+	fmt.Println("🔍 Running GoClaw doctor...")
+	fmt.Println()
+
+	// Check config
+	configPath := config.DefaultConfigPath()
+	fmt.Printf("Config file: %s\n", configPath)
+	if _, err := os.Stat(configPath); os.IsNotExist(err) {
+		fmt.Println("  ❌ Config file not found. Run 'goclaw config init' to create one.")
+	} else {
+		cfg, err := config.Load("")
+		if err != nil {
+			fmt.Printf("  ❌ Failed to load config: %v\n", err)
+		} else {
+			fmt.Println("  ✅ Config file is valid")
+
+			// Check channels
+			if cfg.Telegram.Enabled {
+				if cfg.Telegram.BotToken == "" {
+					fmt.Println("  ⚠️  Telegram enabled but botToken is missing")
+				} else {
+					fmt.Println("  ✅ Telegram configured")
+				}
+			}
+
+			if cfg.Discord.Enabled {
+				if cfg.Discord.BotToken == "" {
+					fmt.Println("  ⚠️  Discord enabled but botToken is missing")
+				} else {
+					fmt.Println("  ✅ Discord configured")
+				}
+			}
+		}
+	}
+
+	fmt.Println()
+	fmt.Println("✅ Doctor check complete")
+	return nil
+}
