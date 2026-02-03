@@ -13,14 +13,17 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/hangnhat57/goclaw/internal/browser"
+	"github.com/hangnhat57/goclaw/internal/canvas"
 	"github.com/hangnhat57/goclaw/internal/channels"
 	"github.com/hangnhat57/goclaw/internal/config"
+	"github.com/hangnhat57/goclaw/internal/controlui"
 	"github.com/hangnhat57/goclaw/internal/cron"
 	"github.com/hangnhat57/goclaw/internal/gateway"
 	"github.com/hangnhat57/goclaw/internal/memory"
 	"github.com/hangnhat57/goclaw/internal/prompt"
 	"github.com/hangnhat57/goclaw/internal/skills"
 	"github.com/hangnhat57/goclaw/internal/tools"
+	"github.com/hangnhat57/goclaw/internal/tts"
 )
 
 var version = "0.1.0"
@@ -207,6 +210,53 @@ func runGateway(cmd *cobra.Command, args []string) error {
 	})
 	cron.RegisterTools(toolRegistry, scheduler)
 
+	// Initialize TTS service
+	ttsCacheDir := filepath.Join(home, ".goclaw", "tts-cache")
+	ttsService := tts.NewService(ttsCacheDir)
+	if cfg.Agents.Defaults.OpenAIKey != "" {
+		ttsService.RegisterProvider(tts.NewOpenAIProvider(cfg.Agents.Defaults.OpenAIKey))
+	}
+	tts.RegisterTools(toolRegistry, ttsService)
+
+	// Initialize Canvas (will start later with ctx)
+	canvasSystem := canvas.NewCanvas(workspaceDir, 18790, logger)
+	canvas.RegisterTools(toolRegistry, canvasSystem)
+
+	// Initialize Control UI (will start later with ctx)
+	var controlUI *controlui.Server
+	if cfg.Gateway.ControlUI.Enabled {
+		controlUI = controlui.NewServer(18791, logger)
+		controlUI.SetCallbacks(
+			// onMessage
+			func(sessionKey, message string) error {
+				logger.Info("Control UI message", "session", sessionKey, "message", message)
+				return nil
+			},
+			// getStatus
+			func() *controlui.Status {
+				return &controlui.Status{
+					Version:  version,
+					Sessions: len(server.Sessions().List()),
+					Tools:    len(toolRegistry.List()),
+					Skills:   len(skillManager.List()),
+					CronJobs: len(scheduler.ListJobs()),
+				}
+			},
+			// getSessions
+			func() []*controlui.SessionInfo {
+				var sessions []*controlui.SessionInfo
+				for _, s := range server.Sessions().List() {
+					sessions = append(sessions, &controlui.SessionInfo{
+						Key:      s.Key,
+						Channel:  s.Channel,
+						Messages: len(s.Messages),
+					})
+				}
+				return sessions
+			},
+		)
+	}
+
 	// Handle shutdown
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -222,6 +272,12 @@ func runGateway(cmd *cobra.Command, args []string) error {
 		// Stop components
 		if browserCtrl != nil {
 			browserCtrl.Stop()
+		}
+		if canvasSystem != nil {
+			canvasSystem.Stop()
+		}
+		if controlUI != nil {
+			controlUI.Stop()
 		}
 		scheduler.Stop()
 		server.Stop(context.Background())
@@ -243,11 +299,24 @@ func runGateway(cmd *cobra.Command, args []string) error {
 		logger.Warn("Failed to index memory", "error", err)
 	}
 
+	// Start Canvas
+	if err := canvasSystem.Start(ctx); err != nil {
+		logger.Warn("Failed to start canvas", "error", err)
+	}
+
+	// Start Control UI
+	if controlUI != nil {
+		if err := controlUI.Start(ctx); err != nil {
+			logger.Warn("Failed to start control UI", "error", err)
+		}
+	}
+
 	// Start server
 	logger.Info("Starting GoClaw gateway",
 		"version", version,
 		"port", cfg.Gateway.Port,
 		"tools", len(toolRegistry.List()),
+		"controlUI", cfg.Gateway.ControlUI.Enabled,
 	)
 
 	if err := server.Start(); err != nil {

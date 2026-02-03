@@ -4,3 +4,8 @@ package gateway
 func (s *Server) Channels() *ChannelManager {
 	return s.channels
 }
+
+// Sessions returns the session manager
+func (s *Server) Sessions() *SessionManager {
+	return s.sessions
+}
