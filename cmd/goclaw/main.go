@@ -17,6 +17,7 @@ import (
 	"github.com/hangnhat57/goclaw/internal/config"
 	"github.com/hangnhat57/goclaw/internal/cron"
 	"github.com/hangnhat57/goclaw/internal/gateway"
+	"github.com/hangnhat57/goclaw/internal/skills"
 	"github.com/hangnhat57/goclaw/internal/tools"
 )
 
@@ -134,6 +135,30 @@ func runGateway(cmd *cobra.Command, args []string) error {
 
 	toolRegistry := tools.NewRegistry()
 	toolRegistry.RegisterDefaults(workspaceDir)
+
+	// Initialize skills manager
+	skillManager := skills.NewManager(logger)
+	
+	// Add skill directories (OpenClaw compatible)
+	// 1. Bundled skills (from goclaw installation)
+	// 2. Managed skills (~/.goclaw/skills)
+	// 3. Workspace skills (workspace/skills)
+	managedSkillsDir := filepath.Join(home, ".goclaw", "skills")
+	workspaceSkillsDir := filepath.Join(workspaceDir, "skills")
+	
+	skillManager.AddSkillDir(managedSkillsDir)
+	skillManager.AddSkillDir(workspaceSkillsDir)
+	
+	// Also load from OpenClaw skills directory if exists
+	openclawSkillsDir := filepath.Join(home, ".openclaw", "workspace", "skills")
+	if _, err := os.Stat(openclawSkillsDir); err == nil {
+		skillManager.AddSkillDir(openclawSkillsDir)
+	}
+	
+	if err := skillManager.LoadAll(); err != nil {
+		logger.Warn("Failed to load skills", "error", err)
+	}
+	skills.RegisterTools(toolRegistry, skillManager)
 
 	// Initialize browser controller
 	browserCtrl, err := browser.NewController(browser.Options{
