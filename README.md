@@ -1,20 +1,24 @@
-# GoClaw 🦞
+# GoClaw 🦀
 
-> Personal AI Gateway written in Go - Inspired by OpenClaw
+> Personal AI Gateway written in Go — Inspired by [OpenClaw](https://github.com/openclaw/openclaw)
 
-GoClaw là bản viết lại của [OpenClaw](https://github.com/openclaw/openclaw) bằng Go, cung cấp gateway kết nối các nền tảng nhắn tin (Telegram, Discord, WhatsApp) với AI agents (Claude, GPT, Gemini).
+GoClaw là bản viết lại của OpenClaw bằng Go, cung cấp gateway kết nối các nền tảng nhắn tin (Telegram, Discord, WhatsApp) với AI agents (Claude, GPT, Gemini).
 
-## Features
+## ✨ Features
 
-- 🚀 **Fast & Lightweight**: Viết bằng Go, single binary, memory footprint nhỏ
-- 📱 **Multi-channel**: Telegram, Discord, WhatsApp (coming soon)
-- 🤖 **Multi-model**: Anthropic Claude, OpenAI GPT, Google Gemini
-- 🛠️ **Built-in Tools**: exec, read, write, edit, web_search, web_fetch
-- 📡 **WebSocket API**: Real-time communication
-- ⏰ **Cron Jobs**: Scheduled tasks
-- 🔐 **Local-first**: Dữ liệu không qua cloud trung gian
+- 🚀 **Fast & Lightweight** — Single binary 14MB, startup ~100ms
+- 📱 **Multi-channel** — Telegram (Discord, WhatsApp coming soon)
+- 🤖 **Multi-model** — Anthropic Claude, OpenAI GPT, GitHub Copilot
+- 🛠️ **25+ Built-in Tools** — exec, read, write, browser, cron, memory, tts, canvas
+- 🧠 **Memory System** — Vector search + keyword fallback
+- 📚 **Skills System** — Compatible với OpenClaw SKILL.md format
+- ⏰ **Cron Scheduler** — at/every/cron expressions với timezone
+- 🎨 **Canvas** — Web-based rendering với screenshot
+- 🔊 **TTS** — OpenAI + ElevenLabs text-to-speech
+- 🖥️ **Control UI** — Real-time web dashboard
+- 🔐 **Local-first** — Dữ liệu không qua cloud trung gian
 
-## Installation
+## 📦 Installation
 
 ```bash
 # Clone repo
@@ -25,23 +29,31 @@ cd goclaw
 go build -o bin/goclaw ./cmd/goclaw
 
 # Or install globally
-go install ./cmd/goclaw
+go install ./cmd/goclaw@latest
 ```
 
-## Quick Start
+### Requirements
+
+- Go 1.23+
+- Chrome/Chromium (for browser automation)
+
+## 🚀 Quick Start
 
 ```bash
-# Initialize config
+# 1. Initialize config
 goclaw config init
 
-# Edit config to add your bot tokens
+# 2. Edit config
 nano ~/.goclaw/config.json
 
-# Start gateway
+# 3. Start gateway
 goclaw gateway
+
+# 4. Open Control UI
+open http://127.0.0.1:18791
 ```
 
-## Configuration
+## ⚙️ Configuration
 
 Config file: `~/.goclaw/config.json`
 
@@ -50,29 +62,33 @@ Config file: `~/.goclaw/config.json`
   "gateway": {
     "port": 18789,
     "bind": "loopback",
-    "auth": {
-      "token": "your-secret-token"
+    "controlUi": {
+      "enabled": true
     }
   },
   "agents": {
     "default": "main",
     "defaults": {
-      "model": "anthropic/claude-sonnet-4-20250514"
+      "model": "anthropic/claude-sonnet-4-20250514",
+      "fallback": "openai/gpt-4o",
+      "anthropicKey": "sk-ant-...",
+      "openaiKey": "sk-...",
+      "githubCopilotToken": "ghu_..."
     }
   },
   "telegram": {
     "enabled": true,
-    "botToken": "YOUR_BOT_TOKEN",
-    "allowlist": [123456789]
+    "botToken": "123456:ABC...",
+    "allowlist": [1461352104]
   }
 }
 ```
 
-## Architecture
+## 🏗️ Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                      CHANNELS                                │
+│                        CHANNELS                              │
 ├──────────────┬──────────────┬──────────────────────────────┤
 │   Telegram   │   Discord    │   WhatsApp (planned)         │
 └──────┬───────┴──────┬───────┴──────────────┬───────────────┘
@@ -90,140 +106,214 @@ Config file: `~/.goclaw/config.json`
               │ • HTTP API             │
               └───────────┬────────────┘
                           │
-                          ▼
-              ┌────────────────────────┐
-              │        Agents          │
-              ├────────────────────────┤
-              │ • LLM Providers        │
-              │ • Tool Execution       │
-              │ • Memory               │
-              └───────────┬────────────┘
+        ┌─────────────────┼─────────────────┐
+        ▼                 ▼                 ▼
+┌──────────────┐ ┌──────────────┐ ┌──────────────┐
+│    Agents    │ │    Tools     │ │   Services   │
+├──────────────┤ ├──────────────┤ ├──────────────┤
+│ • Runner     │ │ • exec       │ │ • Memory     │
+│ • Prompt     │ │ • read/write │ │ • Skills     │
+│ • Memory     │ │ • browser    │ │ • Cron       │
+│              │ │ • web_search │ │ • TTS        │
+│              │ │ • cron       │ │ • Canvas     │
+│              │ │ • tts        │ │ • Control UI │
+└──────────────┘ └──────────────┘ └──────────────┘
                           │
                           ▼
               ┌────────────────────────┐
               │     LLM Providers      │
-              ├──────────┬─────────────┤
-              │ Anthropic│   OpenAI    │
-              │ (Claude) │    (GPT)    │
-              └──────────┴─────────────┘
+              ├────────┬───────┬───────┤
+              │Anthropic│OpenAI │Copilot│
+              │(Claude) │ (GPT) │       │
+              └────────┴───────┴───────┘
 ```
 
-## Project Structure
+## 📁 Project Structure
 
 ```
 goclaw/
-├── cmd/goclaw/          # CLI entry point
+├── cmd/goclaw/              # CLI entry point
 │   └── main.go
 ├── internal/
-│   ├── agents/          # Agent logic
+│   ├── agents/              # Agent runner
 │   │   └── runner.go
-│   ├── channels/        # Channel adapters
+│   ├── browser/             # Browser automation (chromedp)
+│   │   ├── browser.go
+│   │   └── tools.go
+│   ├── canvas/              # Web canvas rendering
+│   │   ├── canvas.go
+│   │   └── tools.go
+│   ├── channels/            # Channel adapters
 │   │   └── telegram.go
-│   ├── config/          # Configuration
+│   ├── config/              # Configuration
 │   │   └── types.go
-│   ├── gateway/         # Gateway server
+│   ├── controlui/           # Control UI dashboard
+│   │   └── server.go
+│   ├── cron/                # Cron scheduler
+│   │   ├── scheduler.go
+│   │   └── tools.go
+│   ├── gateway/             # Gateway server
 │   │   ├── server.go
 │   │   ├── session.go
 │   │   └── channels.go
-│   └── tools/           # Built-in tools
-│       ├── tools.go
-│       └── web.go
+│   ├── memory/              # Memory system
+│   │   ├── memory.go
+│   │   ├── embedder.go
+│   │   └── tools.go
+│   ├── prompt/              # Dynamic system prompt
+│   │   └── builder.go
+│   ├── skills/              # Skills system
+│   │   ├── skills.go
+│   │   └── tools.go
+│   ├── tools/               # Built-in tools
+│   │   ├── tools.go
+│   │   └── web.go
+│   └── tts/                 # Text-to-speech
+│       ├── tts.go
+│       └── tools.go
 ├── pkg/
-│   └── llm/             # LLM provider interfaces
+│   └── llm/                 # LLM providers
 │       ├── provider.go
 │       ├── anthropic.go
-│       └── openai.go
+│       ├── openai.go
+│       └── github_copilot.go
 ├── go.mod
 └── README.md
 ```
 
-## Commands
+## 🔧 Commands
 
 ```bash
 # Start gateway server
 goclaw gateway
 goclaw gateway --port 8080 --bind lan
-
-# Show status
-goclaw status
+goclaw gateway --headless=false  # Show browser
 
 # Configuration
-goclaw config show
-goclaw config init
+goclaw config init    # Create default config
+goclaw config show    # Show current config
 
 # Health check
 goclaw doctor
+
+# Show status
+goclaw status
 ```
 
-## API Endpoints
+## 🛠️ Tools
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/ws` | WebSocket | Real-time communication |
-| `/health` | GET | Health check |
-| `/api/v1/status` | GET | Gateway status |
-| `/api/v1/sessions` | GET | List sessions |
-| `/api/v1/config` | GET | Get config |
-| `/v1/chat/completions` | POST | OpenAI-compatible |
+### Core Tools
+| Tool | Description |
+|------|-------------|
+| `exec` | Execute shell commands |
+| `read` | Read file contents |
+| `write` | Write to files |
+| `edit` | Edit files (find/replace) |
 
-## WebSocket Protocol
+### Web Tools
+| Tool | Description |
+|------|-------------|
+| `web_search` | Search web (Brave API) |
+| `web_fetch` | Fetch URL content |
 
-```json
-// Request
-{
-  "type": "chat",
-  "id": "msg-123",
-  "payload": {
-    "message": "Hello!",
-    "sessionKey": "telegram:12345"
-  }
-}
+### Browser Tools
+| Tool | Description |
+|------|-------------|
+| `browser_navigate` | Navigate to URL |
+| `browser_screenshot` | Capture screenshot |
+| `browser_snapshot` | Get page content |
+| `browser_click` | Click element |
+| `browser_type` | Type into input |
+| `browser_evaluate` | Execute JavaScript |
 
-// Response
-{
-  "type": "chat.response",
-  "id": "msg-123",
-  "success": true,
-  "data": {
-    "text": "Hi! How can I help?"
-  }
-}
-```
+### Cron Tools
+| Tool | Description |
+|------|-------------|
+| `cron_list` | List scheduled jobs |
+| `cron_add` | Add new job |
+| `cron_remove` | Remove job |
+| `cron_run` | Trigger job now |
+| `cron_status` | Scheduler status |
 
-## Comparison with OpenClaw
+### Memory Tools
+| Tool | Description |
+|------|-------------|
+| `memory_search` | Semantic search memories |
+| `memory_get` | Read memory file |
+
+### Skills Tools
+| Tool | Description |
+|------|-------------|
+| `skills_list` | List available skills |
+| `skills_search` | Search skills |
+| `skills_info` | Get skill details |
+
+### TTS Tools
+| Tool | Description |
+|------|-------------|
+| `tts` | Convert text to speech |
+| `tts_voices` | List available voices |
+
+### Canvas Tools
+| Tool | Description |
+|------|-------------|
+| `canvas_present` | Display HTML/markdown |
+| `canvas_snapshot` | Capture canvas |
+| `canvas_eval` | Execute JS in canvas |
+| `canvas_hide` | Close canvas session |
+| `canvas_list` | List canvas sessions |
+
+## 🔌 Ports
+
+| Port | Service |
+|------|---------|
+| 18789 | Gateway WebSocket |
+| 18790 | Canvas HTTP server |
+| 18791 | Control UI dashboard |
+
+## 📊 Comparison with OpenClaw
 
 | Feature | OpenClaw (TypeScript) | GoClaw (Go) |
 |---------|----------------------|-------------|
 | Language | TypeScript/Node.js | Go |
 | Binary | Requires Node.js | Single binary |
+| Size | ~100MB (node_modules) | 14MB |
 | Memory | ~100-300MB | ~20-50MB |
 | Startup | ~2-5s | ~100ms |
-| Channels | 10+ | 2 (WIP) |
-| Skills | 50+ | Core only |
-| Browser | Playwright | Planned |
+| Lines of code | ~555,000 | ~7,800 |
+| Channels | 10+ | 1 (WIP) |
+| Skills | 50+ | Compatible loader |
+| Browser | Playwright | chromedp |
 
-## Roadmap
+## 🗺️ Roadmap
 
 - [x] Gateway server with WebSocket
 - [x] Telegram channel
 - [x] Anthropic Claude provider
 - [x] OpenAI provider
+- [x] GitHub Copilot provider
 - [x] Basic tools (exec, read, write, edit)
 - [x] Web tools (search, fetch)
+- [x] Browser automation (chromedp)
+- [x] Cron scheduler
+- [x] Memory system (vector + keyword)
+- [x] Skills system (OpenClaw compatible)
+- [x] Dynamic system prompt
+- [x] TTS (OpenAI, ElevenLabs)
+- [x] Canvas rendering
+- [x] Control UI dashboard
 - [ ] Discord channel
-- [ ] WhatsApp channel (Baileys port)
-- [ ] Memory/persistence
-- [ ] Cron scheduler
-- [ ] Browser automation
-- [ ] Skills system
-- [ ] Control UI
+- [ ] WhatsApp channel
+- [ ] Google Gemini provider
+- [ ] Ollama provider
+- [ ] Message tool (cross-channel)
+- [ ] Nodes (mobile integration)
 
-## Development
+## 🤝 Contributing
+
+PRs welcome! Please follow Go conventions and add tests.
 
 ```bash
-# Run with hot reload (using air)
-air
-
 # Run tests
 go test ./...
 
@@ -234,20 +324,18 @@ go fmt ./...
 golangci-lint run
 ```
 
-## Contributing
-
-PRs welcome! Please follow Go conventions and add tests.
-
-## License
+## 📄 License
 
 MIT
 
-## Credits
+## 🙏 Credits
 
-- [OpenClaw](https://github.com/openclaw/openclaw) - The original inspiration
-- [Anthropic](https://anthropic.com) - Claude AI
-- [go-telegram-bot-api](https://github.com/go-telegram-bot-api/telegram-bot-api) - Telegram SDK
+- [OpenClaw](https://github.com/openclaw/openclaw) — The original inspiration
+- [Anthropic](https://anthropic.com) — Claude AI
+- [chromedp](https://github.com/chromedp/chromedp) — Browser automation
+- [go-telegram-bot-api](https://github.com/go-telegram-bot-api/telegram-bot-api) — Telegram SDK
+- [robfig/cron](https://github.com/robfig/cron) — Cron scheduler
 
 ---
 
-*Built with 🦀 by Nathan Nguyen - 2026*
+Built with 🦀 by **Nathan Nguyen** — 2026
