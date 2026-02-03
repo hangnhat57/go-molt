@@ -1,8 +1,8 @@
-# GoClaw 🦀
+# Molt 🦀
 
 > Personal AI Gateway written in Go — Inspired by [OpenClaw](https://github.com/openclaw/openclaw)
 
-GoClaw là bản viết lại của OpenClaw bằng Go, cung cấp gateway kết nối các nền tảng nhắn tin (Telegram, Discord, WhatsApp) với AI agents (Claude, GPT, Gemini).
+Molt là bản viết lại của OpenClaw bằng Go, cung cấp gateway kết nối các nền tảng nhắn tin (Telegram, Discord, WhatsApp) với AI agents (Claude, GPT, Gemini).
 
 ## ✨ Features
 
@@ -22,14 +22,14 @@ GoClaw là bản viết lại của OpenClaw bằng Go, cung cấp gateway kết
 
 ```bash
 # Clone repo
-git clone https://github.com/hangnhat57/goclaw.git
-cd goclaw
+git clone https://github.com/hangnhat57/molt.git
+cd molt
 
 # Build
-go build -o bin/goclaw ./cmd/goclaw
+go build -o bin/molt ./cmd/molt
 
 # Or install globally
-go install ./cmd/goclaw@latest
+go install ./cmd/molt@latest
 ```
 
 ### Requirements
@@ -41,13 +41,13 @@ go install ./cmd/goclaw@latest
 
 ```bash
 # 1. Initialize config
-goclaw config init
+molt config init
 
 # 2. Edit config
-nano ~/.goclaw/config.json
+nano ~/.molt/config.json
 
 # 3. Start gateway
-goclaw gateway
+molt gateway
 
 # 4. Open Control UI
 open http://127.0.0.1:18791
@@ -55,7 +55,7 @@ open http://127.0.0.1:18791
 
 ## ⚙️ Configuration
 
-Config file: `~/.goclaw/config.json`
+Config file: `~/.molt/config.json`
 
 ```json
 {
@@ -131,8 +131,8 @@ Config file: `~/.goclaw/config.json`
 ## 📁 Project Structure
 
 ```
-goclaw/
-├── cmd/goclaw/              # CLI entry point
+molt/
+├── cmd/molt/              # CLI entry point
 │   └── main.go
 ├── internal/
 │   ├── agents/              # Agent runner
@@ -185,19 +185,19 @@ goclaw/
 
 ```bash
 # Start gateway server
-goclaw gateway
-goclaw gateway --port 8080 --bind lan
-goclaw gateway --headless=false  # Show browser
+molt gateway
+molt gateway --port 8080 --bind lan
+molt gateway --headless=false  # Show browser
 
 # Configuration
-goclaw config init    # Create default config
-goclaw config show    # Show current config
+molt config init    # Create default config
+molt config show    # Show current config
 
 # Health check
-goclaw doctor
+molt doctor
 
 # Show status
-goclaw status
+molt status
 ```
 
 ## 🛠️ Tools
@@ -273,7 +273,7 @@ goclaw status
 
 ## 📊 Comparison with OpenClaw
 
-| Feature | OpenClaw (TypeScript) | GoClaw (Go) |
+| Feature | OpenClaw (TypeScript) | Molt (Go) |
 |---------|----------------------|-------------|
 | Language | TypeScript/Node.js | Go |
 | Binary | Requires Node.js | Single binary |

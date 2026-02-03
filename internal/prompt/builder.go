@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hangnhat57/goclaw/internal/skills"
+	"github.com/hangnhat57/go-molt/internal/skills"
 )
 
 // Builder builds dynamic system prompts
@@ -87,9 +87,9 @@ func (b *Builder) Build() string {
 func (b *Builder) buildHeader() string {
 	name := b.config.AgentName
 	if name == "" {
-		name = "GoClaw"
+		name = "Molt"
 	}
-	return fmt.Sprintf("You are %s, a personal AI assistant running inside GoClaw gateway.", name)
+	return fmt.Sprintf("You are %s, a personal AI assistant running inside Molt gateway.", name)
 }
 
 func (b *Builder) buildToolsSection() string {

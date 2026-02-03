@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/hangnhat57/goclaw/internal/config"
+	"github.com/hangnhat57/go-molt/internal/config"
 )
 
 // ChannelMessage represents an incoming message from a channel

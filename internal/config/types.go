@@ -1,4 +1,4 @@
-// Package config provides configuration types and loading for GoClaw
+// Package config provides configuration types and loading for Molt
 package config
 
 import (
@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-// Config represents the main GoClaw configuration
+// Config represents the main Molt configuration
 type Config struct {
 	Gateway  GatewayConfig  `json:"gateway,omitempty"`
 	Agents   AgentsConfig   `json:"agents,omitempty"`
@@ -148,7 +148,7 @@ type MemoryConfig struct {
 // DefaultConfigPath returns the default config file path
 func DefaultConfigPath() string {
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".goclaw", "config.json")
+	return filepath.Join(home, ".molt", "config.json")
 }
 
 // Load reads configuration from a file

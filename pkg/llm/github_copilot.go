@@ -90,7 +90,7 @@ func (p *GitHubCopilotProvider) Chat(ctx context.Context, req *ChatRequest) (*Ch
 	httpReq.Header.Set("Authorization", "Bearer "+p.token)
 	httpReq.Header.Set("Editor-Version", "vscode/1.85.0")
 	httpReq.Header.Set("Editor-Plugin-Version", "copilot/1.0.0")
-	httpReq.Header.Set("Copilot-Integration-Id", "goclaw")
+	httpReq.Header.Set("Copilot-Integration-Id", "molt")
 
 	resp, err := http.DefaultClient.Do(httpReq)
 	if err != nil {
@@ -222,7 +222,7 @@ func (p *GitHubCopilotProvider) ChatStream(ctx context.Context, req *ChatRequest
 	httpReq.Header.Set("Authorization", "Bearer "+p.token)
 	httpReq.Header.Set("Editor-Version", "vscode/1.85.0")
 	httpReq.Header.Set("Editor-Plugin-Version", "copilot/1.0.0")
-	httpReq.Header.Set("Copilot-Integration-Id", "goclaw")
+	httpReq.Header.Set("Copilot-Integration-Id", "molt")
 	httpReq.Header.Set("Accept", "text/event-stream")
 
 	resp, err := http.DefaultClient.Do(httpReq)

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hangnhat57/goclaw/internal/config"
-	"github.com/hangnhat57/goclaw/internal/tools"
-	"github.com/hangnhat57/goclaw/pkg/llm"
+	"github.com/hangnhat57/go-molt/internal/config"
+	"github.com/hangnhat57/go-molt/internal/tools"
+	"github.com/hangnhat57/go-molt/pkg/llm"
 )
 
 // Agent represents an AI agent

@@ -1,4 +1,4 @@
-// Package controlui provides a web-based control interface for GoClaw
+// Package controlui provides a web-based control interface for Molt
 package controlui
 
 import (
@@ -286,7 +286,7 @@ const inlineHTML = `<!DOCTYPE html>
 <html>
 <head>
 	<meta charset="utf-8">
-	<title>GoClaw Control UI</title>
+	<title>Molt Control UI</title>
 	<style>
 		* { box-sizing: border-box; margin: 0; padding: 0; }
 		body { 
@@ -337,7 +337,7 @@ const inlineHTML = `<!DOCTYPE html>
 </head>
 <body>
 	<div class="container">
-		<h1>🦀 GoClaw Control UI</h1>
+		<h1>🦀 Molt Control UI</h1>
 		
 		<div class="grid">
 			<div class="card">

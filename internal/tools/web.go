@@ -141,7 +141,7 @@ func NewWebFetchTool() *Tool {
 				return "", err
 			}
 
-			req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; GoClaw/1.0)")
+			req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; Molt/1.0)")
 
 			resp, err := http.DefaultClient.Do(req)
 			if err != nil {

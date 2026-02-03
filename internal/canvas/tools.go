@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/hangnhat57/goclaw/internal/tools"
+	"github.com/hangnhat57/go-molt/internal/tools"
 )
 
 // RegisterTools registers canvas tools

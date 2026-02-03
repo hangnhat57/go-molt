@@ -8,8 +8,8 @@ import (
 	"strconv"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
-	"github.com/hangnhat57/goclaw/internal/config"
-	"github.com/hangnhat57/goclaw/internal/gateway"
+	"github.com/hangnhat57/go-molt/internal/config"
+	"github.com/hangnhat57/go-molt/internal/gateway"
 )
 
 // TelegramChannel implements the Channel interface for Telegram

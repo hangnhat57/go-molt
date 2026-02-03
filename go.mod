@@ -1,4 +1,4 @@
-module github.com/hangnhat57/goclaw
+module github.com/hangnhat57/go-molt
 
 go 1.24.0
 

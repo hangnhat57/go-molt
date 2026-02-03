@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/hangnhat57/goclaw/internal/tools"
+	"github.com/hangnhat57/go-molt/internal/tools"
 )
 
 // RegisterTools registers cron tools with the tool registry

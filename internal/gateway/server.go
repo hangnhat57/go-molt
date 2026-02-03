@@ -1,4 +1,4 @@
-// Package gateway implements the main GoClaw gateway server
+// Package gateway implements the main Molt gateway server
 package gateway
 
 import (
@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/hangnhat57/goclaw/internal/config"
+	"github.com/hangnhat57/go-molt/internal/config"
 )
 
 // Server represents the gateway server

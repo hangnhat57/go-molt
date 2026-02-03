@@ -1,4 +1,4 @@
-// GoClaw - Personal AI Gateway written in Go
+// Molt - Personal AI Gateway written in Go
 // Inspired by OpenClaw (https://github.com/openclaw/openclaw)
 package main
 
@@ -12,27 +12,27 @@ import (
 	"syscall"
 
 	"github.com/spf13/cobra"
-	"github.com/hangnhat57/goclaw/internal/browser"
-	"github.com/hangnhat57/goclaw/internal/canvas"
-	"github.com/hangnhat57/goclaw/internal/channels"
-	"github.com/hangnhat57/goclaw/internal/config"
-	"github.com/hangnhat57/goclaw/internal/controlui"
-	"github.com/hangnhat57/goclaw/internal/cron"
-	"github.com/hangnhat57/goclaw/internal/gateway"
-	"github.com/hangnhat57/goclaw/internal/memory"
-	"github.com/hangnhat57/goclaw/internal/prompt"
-	"github.com/hangnhat57/goclaw/internal/skills"
-	"github.com/hangnhat57/goclaw/internal/tools"
-	"github.com/hangnhat57/goclaw/internal/tts"
+	"github.com/hangnhat57/go-molt/internal/browser"
+	"github.com/hangnhat57/go-molt/internal/canvas"
+	"github.com/hangnhat57/go-molt/internal/channels"
+	"github.com/hangnhat57/go-molt/internal/config"
+	"github.com/hangnhat57/go-molt/internal/controlui"
+	"github.com/hangnhat57/go-molt/internal/cron"
+	"github.com/hangnhat57/go-molt/internal/gateway"
+	"github.com/hangnhat57/go-molt/internal/memory"
+	"github.com/hangnhat57/go-molt/internal/prompt"
+	"github.com/hangnhat57/go-molt/internal/skills"
+	"github.com/hangnhat57/go-molt/internal/tools"
+	"github.com/hangnhat57/go-molt/internal/tts"
 )
 
 var version = "0.1.0"
 
 func main() {
 	rootCmd := &cobra.Command{
-		Use:   "goclaw",
-		Short: "GoClaw - Personal AI Gateway",
-		Long: `GoClaw is a personal AI gateway that bridges messaging platforms 
+		Use:   "molt",
+		Short: "Molt - Personal AI Gateway",
+		Long: `Molt is a personal AI gateway that bridges messaging platforms 
 (Telegram, Discord, WhatsApp) with AI agents (Claude, GPT, etc.)
 
 Inspired by OpenClaw (https://github.com/openclaw/openclaw)`,
@@ -135,7 +135,7 @@ func runGateway(cmd *cobra.Command, args []string) error {
 
 	// Initialize tool registry
 	home, _ := os.UserHomeDir()
-	workspaceDir := filepath.Join(home, ".goclaw", "workspace")
+	workspaceDir := filepath.Join(home, ".molt", "workspace")
 	os.MkdirAll(workspaceDir, 0755)
 
 	toolRegistry := tools.NewRegistry()
@@ -145,10 +145,10 @@ func runGateway(cmd *cobra.Command, args []string) error {
 	skillManager := skills.NewManager(logger)
 	
 	// Add skill directories (OpenClaw compatible)
-	// 1. Bundled skills (from goclaw installation)
-	// 2. Managed skills (~/.goclaw/skills)
+	// 1. Bundled skills (from molt installation)
+	// 2. Managed skills (~/.molt/skills)
 	// 3. Workspace skills (workspace/skills)
-	managedSkillsDir := filepath.Join(home, ".goclaw", "skills")
+	managedSkillsDir := filepath.Join(home, ".molt", "skills")
 	workspaceSkillsDir := filepath.Join(workspaceDir, "skills")
 	
 	skillManager.AddSkillDir(managedSkillsDir)
@@ -202,7 +202,7 @@ func runGateway(cmd *cobra.Command, args []string) error {
 	}
 
 	// Initialize cron scheduler
-	cronStorePath := filepath.Join(home, ".goclaw", "cron-jobs.json")
+	cronStorePath := filepath.Join(home, ".molt", "cron-jobs.json")
 	scheduler := cron.NewScheduler(cronStorePath, func(ctx context.Context, job *cron.Job) error {
 		logger.Info("Cron job executing", "id", job.ID, "name", job.Name, "payload", job.Payload.Kind)
 		// TODO: Connect to agent runner
@@ -211,7 +211,7 @@ func runGateway(cmd *cobra.Command, args []string) error {
 	cron.RegisterTools(toolRegistry, scheduler)
 
 	// Initialize TTS service
-	ttsCacheDir := filepath.Join(home, ".goclaw", "tts-cache")
+	ttsCacheDir := filepath.Join(home, ".molt", "tts-cache")
 	ttsService := tts.NewService(ttsCacheDir)
 	if cfg.Agents.Defaults.OpenAIKey != "" {
 		ttsService.RegisterProvider(tts.NewOpenAIProvider(cfg.Agents.Defaults.OpenAIKey))
@@ -312,7 +312,7 @@ func runGateway(cmd *cobra.Command, args []string) error {
 	}
 
 	// Start server
-	logger.Info("Starting GoClaw gateway",
+	logger.Info("Starting Molt gateway",
 		"version", version,
 		"port", cfg.Gateway.Port,
 		"tools", len(toolRegistry.List()),
@@ -397,14 +397,14 @@ func runConfigInit(cmd *cobra.Command, args []string) error {
 }
 
 func runDoctor(cmd *cobra.Command, args []string) error {
-	fmt.Println("🔍 Running GoClaw doctor...")
+	fmt.Println("🔍 Running Molt doctor...")
 	fmt.Println()
 
 	// Check config
 	configPath := config.DefaultConfigPath()
 	fmt.Printf("Config file: %s\n", configPath)
 	if _, err := os.Stat(configPath); os.IsNotExist(err) {
-		fmt.Println("  ❌ Config file not found. Run 'goclaw config init' to create one.")
+		fmt.Println("  ❌ Config file not found. Run 'molt config init' to create one.")
 	} else {
 		cfg, err := config.Load("")
 		if err != nil {
